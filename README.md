@@ -77,12 +77,15 @@ seed는 실행할 때 대상 주소(비밀번호는 가림)를 먼저 출력합�
 | `/projects/[slug]` | 케이스 스터디(OBJECTIVE / ANALYSIS / FINDINGS / STACK), 상태·GitHub 링크, **연결된 Research Log** |
 | `/blog` | **Research Log** — 검색, 분류·태그 필터, 최신·오래된 순 |
 | `/blog/[slug]` | 마크다운 본문(코드 블록·이미지), **관련 프로젝트** |
-| `/contact` | 문의 폼 (DB 저장) |
-| `/admin` | 통계 — 공개/비공개 수, 방명록 수, 안 읽은 문의, 누적 조회 |
-| `/admin/projects` | 추가 / 수정 / 삭제. 진행 상태, 대표 이미지 경로, GitHub 링크 |
+| `/contact` | 연락처 링크 + 방명록 |
+| `/admin` | 오늘·최근 7일·누적 조회, 최근 14일 일별 그래프, 많이 본 글, 공개/비공개 수 |
+| `/admin/write` | **새로 쓰기** — 프로젝트와 공부 기록을 한 화면에서. '올릴 위치'를 고르면 오른쪽 설정 칸이 바뀌고, 위치·분류에 맞는 글 양식이 본문에 채워짐 |
+| `/admin/templates` | **글 양식** 편집(추가·수정·순서·삭제·기본값 복원). 공부 기록 양식은 분류에 연결 가능 |
+| `/admin/about` | **소개 글** 편집: 홈 첫 화면 소개, 관심 분야 키워드(사이드바·소개 공통), 소개 항목(제목 + 글, 추가·순서·삭제). 빈 글은 '작성 예정'으로 표시 |
+| `/admin/activities`, `/admin/skills` | **활동·기술** 목록 편집(추가·수정·순서·삭제·기본값 복원). 저장 전까지는 `lib/activities.ts`·`lib/profile.ts`의 기본 목록이 쓰이고, 저장하면 DB(`site_content`)의 목록이 사이트에 바로 반영됨 |
+| `/admin/projects` | 목록 · 수정 / 삭제 (수정 화면도 새로 쓰기와 같은 편집기) |
 | `/admin/posts` | Research Log 작성 / 수정 / 삭제, 분류·관련 프로젝트, **목록에서 공개 여부 바로 전환** |
 | `/admin/guestbook` | 방명록 목록·삭제 |
-| `/admin/messages` | 문의함 |
 
 케이스 스터디 라벨은 본문을 새로 쓰지 않습니다. 본문의 `##` 소제목 이름으로 분류만 합니다
 (배경·목표 → OBJECTIVE, 배운 것·결과·한계·찾은 것 → FINDINGS, 나머지 → ANALYSIS. `lib/caseStudy.ts`).
@@ -115,8 +118,7 @@ seed는 실행할 때 대상 주소(비밀번호는 가림)를 먼저 출력합�
 | `GET` | `/api/posts` | 예전 주소 호환(= research-logs) |
 | `GET` | `/api/guestbook?page=&limit=` | 최신순, 페이지네이션 |
 | `POST` | `/api/guestbook` | `{ name, message }` — 아래 보안 참고 |
-| `POST` | `/api/messages` | 문의 접수 |
-| `POST` | `/api/views/{project\|post}/{slug}` | 조회수 +1 |
+| `POST` | `/api/views/{project\|post}/{slug}` | 조회 1회 기록. 봇·다른 사이트 요청·관리자 본인은 세지 않고, 같은 방문자(IP 해시)는 글마다 하루 1회, IP당 시간당 60회까지 (`lib/views.ts`) |
 | `GET` | `/api/auth/github` → `/api/auth/github/callback` | OAuth(state + PKCE) |
 | `POST` | `/api/auth/logout` | 세션 쿠키 만료 |
 
@@ -129,7 +131,7 @@ seed는 실행할 때 대상 주소(비밀번호는 가림)를 먼저 출력합�
 | `GET` `POST` | `/api/admin/posts` |
 | `GET` `PUT` `PATCH`(공개 여부) `DELETE` | `/api/admin/posts/[id]` |
 | `DELETE` | `/api/admin/guestbook/[id]` |
-| `GET` / `PATCH` `DELETE` | `/api/admin/messages`, `/api/admin/messages/[id]` |
+| `GET` `PUT` `DELETE`(기본값 복원) | `/api/admin/templates` |
 | `GET` | `/api/admin/stats` |
 
 오류 응답은 `{ error, issues? }` 형태이고 스택 트레이스·경로·환경 변수를 싣지 않습니다(`lib/http.ts`).
@@ -205,21 +207,20 @@ app/
   projects/(list)/          목록 + loading (라우트 그룹: 상세 404가 스트리밍에 묻히지 않게)
   projects/[slug]/          케이스 스터디 상세
   blog/(list)/, blog/[slug]/  Research Log
-  contact/                  문의 폼
-  admin/                    로그인, 대시보드, 프로젝트·기록 에디터, 방명록, 문의함
+  contact/                  연락처 + 방명록
+  admin/                    로그인, 대시보드, 새로 쓰기(통합 편집기), 소개, 활동, 기술, 글 양식, 방명록
   api/                      공개 REST API + /api/admin 보호 구간
 lib/
   data.ts                   조회 계층 — 페이지와 API가 같은 필터·정렬·응답 형태를 씀
   validation.ts             zod: 입력·조회 쿼리 스키마
-  caseStudy.ts              본문 소제목 → OBJECTIVE/ANALYSIS/FINDINGS
-  activities.ts             활동 기록(Notion 기준) + 연도 묶음
-  models/                   Project, Post, Guestbook, RateHit, Message, User, LoginAttempt
+  activities.ts · profile.ts 활동·기술·소개 글 기본값(관리자에서 저장하면 DB 값이 대신 쓰임)
+  models/                   Project, Post, Guestbook, RateHit, User, LoginAttempt, View, TemplateSet, SiteContent
   mongodb.ts                연결 캐싱(연결 시점에 env 검사)
   auth.ts · oauth.ts        JWT 세션 · GitHub OAuth
   rateLimit.ts              로그인 시도 제한, 클라이언트 IP
   markdown.ts               marked + DOMPurify
-components/site/            헤더, 검색바(필터·정렬), 방명록, 시각 자료, 페이지 전환
-components/admin/           관리 내비, 에디터, 공개 토글, 삭제 버튼
+components/site/            사이드바, 검색바(필터·정렬), 방명록, 시각 자료, 페이지 구획
+components/admin/           관리 내비, 통합 편집기·미리보기, 양식·소개·활동·기술 편집, 공개 토글, 삭제 버튼
 middleware.ts               /admin, /api/admin 인증 + 쓰기 요청 Origin 검사
 scripts/                    seed, unit / oauth / ratelimit / api 테스트
 ```

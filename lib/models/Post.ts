@@ -13,7 +13,8 @@ const PostSchema = new Schema(
     excerpt: { type: String, default: '', maxlength: 400 },
     body: { type: String, default: '' }, // 마크다운
     tags: { type: [String], default: [], index: true },
-    category: { type: String, enum: LOG_CATEGORIES, default: '기타' },
+    // 분류는 관리자가 새로 만들 수 있어 enum으로 묶지 않습니다. 형식은 validation.ts의 categoryName이 검사합니다.
+    category: { type: String, default: '기타', trim: true, maxlength: 20 },
     relatedProjectIds: { type: [{ type: Schema.Types.ObjectId, ref: 'Project' }], default: [] },
     published: { type: Boolean, default: false },
     publishedAt: { type: Date, default: null },

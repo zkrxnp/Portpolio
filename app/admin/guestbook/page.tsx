@@ -24,7 +24,7 @@ export default async function AdminGuestbook({
       {data.items.length === 0 ? (
         <p className="empty">아직 메시지가 없습니다.</p>
       ) : (
-        <table className="table">
+        <table className="table gb-table">
           <thead>
             <tr><th>이름</th><th>메시지</th><th>작성</th><th></th></tr>
           </thead>

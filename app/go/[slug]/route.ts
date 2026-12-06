@@ -14,13 +14,13 @@ export const dynamic = 'force-dynamic'
 export async function GET(req: NextRequest, { params }: { params: Promise<{ slug: string }> }) {
   const slug = wikiSlug(decodeSlug((await params).slug))
   const to = (path: string) => NextResponse.redirect(new URL(path, req.url), 307)
-  if (!slug) return to('/blog')
+  if (!slug) return to('/research')
   try {
     await dbConnect()
     if (await Project.exists({ slug, published: true })) return to(`/projects/${encodeURIComponent(slug)}`)
-    if (await Post.exists({ slug, published: true })) return to(`/blog/${encodeURIComponent(slug)}`)
+    if (await Post.exists({ slug, published: true })) return to(`/research/${encodeURIComponent(slug)}`)
   } catch {
     // DB가 안 되면 검색 화면으로라도 보냅니다.
   }
-  return to(`/blog?q=${encodeURIComponent(slug)}`)
+  return to(`/research?q=${encodeURIComponent(slug)}`)
 }

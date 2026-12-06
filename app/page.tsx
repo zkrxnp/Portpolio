@@ -1,54 +1,95 @@
-import type { Metadata } from 'next'
-import { getSession } from '@/lib/auth'
-import { loadVault, getNoteDetail, parseNoteId, toGraph } from '@/lib/vault'
-import { firstValues } from '@/lib/validation'
-import Workspace from '@/components/vault/Workspace'
+import Link from 'next/link'
+import { getPosts, getProjects } from '@/lib/data'
+import { profile } from '@/lib/profile'
+import { getContent } from '@/lib/models/SiteContent'
+import { GitHubMark } from '@/components/site/Sidebar'
+import { Section, ProjectCard, fmtDate } from '@/components/site/ui'
+import { AboutContent, ActivitiesContent, SkillsContent, ContactLinks } from '@/components/site/sections'
 
 export const dynamic = 'force-dynamic'
 
-type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
-
-const DEFAULT_NOTE = 'page:about'
-
-function pickId(raw: string | undefined): string {
-  if (raw === 'graph') return 'graph'
-  return (raw && parseNoteId(raw)) || DEFAULT_NOTE
-}
-
-export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  const id = pickId(firstValues(await searchParams).note)
-  if (id === 'graph') return { title: '그래프 뷰' }
-  if (id === DEFAULT_NOTE) return {}
-  const v = await loadVault()
-  const n = v.byId.get(id)
-  return n ? { title: n.title } : {}
-}
-
 /**
- * 홈 = 옵시디언식 작업 공간. 첫 화면에 바로 내용이 보이도록 노트 목록·그래프·요청한 노트를
- * 서버에서 미리 읽어 넘깁니다. 이후 이동은 /api/notes 로 받아옵니다.
+ * 홈: 모든 구획을 한 페이지에 이어 둡니다. 왼쪽 메뉴를 누르면 해당 구획(id)으로 부드럽게 내려갑니다.
+ * 각 구획의 '전체 보기'는 단독 페이지(/projects, /research, /contact …)로 갑니다.
  */
-export default async function Home({ searchParams }: Props) {
-  const requested = pickId(firstValues(await searchParams).note)
-  const vault = await loadVault()
-  let active = requested
-  let note = active === 'graph' ? null : await getNoteDetail(active, vault)
-  if (active !== 'graph' && !note) {
-    active = DEFAULT_NOTE
-    note = await getNoteDetail(DEFAULT_NOTE, vault)
-  }
-  const session = await getSession().catch(() => null)
+export default async function Home() {
+  const [projects, posts, activities, skills, about] = await Promise.all([
+    getProjects().catch(() => []),
+    getPosts({ limit: 4 }).catch(() => []),
+    getContent('activities'),
+    getContent('skills'),
+    getContent('about'),
+  ])
 
   return (
     <>
-      <h1 className="sr-only">정현진 — 보안 포트폴리오</h1>
-      <Workspace
-        notes={vault.notes}
-        initialNote={note}
-        initialActive={active}
-        graph={toGraph(vault)}
-        isAdmin={Boolean(session)}
-      />
+      <header className="page-header home-hero" id="home">
+        <p className="eyebrow">Home</p>
+        <h1>안녕하세요,<br />{profile.name}입니다.</h1>
+        <p className="page-desc">{about.intro}</p>
+        <div className="actions">
+          <a className="btn" href={profile.links.github} target="_blank" rel="noopener noreferrer">
+            <GitHubMark />GitHub
+          </a>
+          {profile.links.resume ? (
+            <a className="btn ghost" href={profile.links.resume} target="_blank" rel="noopener noreferrer">이력서</a>
+          ) : (
+            <span className="btn ghost is-disabled" aria-disabled="true">이력서 준비 중</span>
+          )}
+        </div>
+      </header>
+
+      <Section id="about" label="About" title="소개" more={{ href: '/about', label: '페이지로 보기' }}>
+        <AboutContent activities={activities} about={about} />
+      </Section>
+
+      <Section id="projects" label="Projects" title="프로젝트" more={{ href: '/projects', label: '검색·필터' }}>
+        {projects.length === 0 ? (
+          <p className="empty">아직 공개된 프로젝트가 없습니다.</p>
+        ) : (
+          <div className="grid-2">
+            {projects.map((p) => <ProjectCard key={p._id} p={p} />)}
+          </div>
+        )}
+      </Section>
+
+      <Section id="research" label="Research" title="공부 기록" more={{ href: '/research', label: '전체 보기' }}>
+        {posts.length === 0 ? (
+          <p className="empty">아직 기록이 없습니다.</p>
+        ) : (
+          <ul className="research-list">
+            {posts.map((p) => (
+              <li key={p._id} className="card research-item">
+                <p className="meta">
+                  <span className="cat">{p.category}</span>
+                  <time className="mono" dateTime={p.publishedAt ?? undefined}>{fmtDate(p.publishedAt)}</time>
+                </p>
+                <h3><Link href={`/research/${p.slug}`}>{p.title}</Link></h3>
+                {p.excerpt && <p className="card-text">{p.excerpt}</p>}
+                {p.tags.length > 0 && (
+                  <ul className="tags" aria-label="태그">
+                    {p.tags.slice(0, 6).map((t) => (
+                      <li key={t}><Link href={`/research?tag=${encodeURIComponent(t)}`}>#{t}</Link></li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </Section>
+
+      <Section id="activities" label="Activities" title="활동">
+        <ActivitiesContent activities={activities} />
+      </Section>
+
+      <Section id="skills" label="Skills" title="기술">
+        <SkillsContent projects={projects} groups={skills} />
+      </Section>
+
+      <Section id="contact" label="Contact" title="연락" more={{ href: '/contact', label: '방명록' }}>
+        <ContactLinks />
+      </Section>
     </>
   )
 }

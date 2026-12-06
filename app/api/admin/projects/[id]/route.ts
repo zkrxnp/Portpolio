@@ -1,4 +1,5 @@
 import { type NextRequest } from 'next/server'
+import { z } from 'zod'
 import { isValidObjectId } from 'mongoose'
 import dbConnect from '@/lib/mongodb'
 import Project from '@/lib/models/Project'
@@ -37,6 +38,23 @@ export async function PUT(req: NextRequest, { params }: Ctx) {
     ).lean()
     if (!item) return fail('프로젝트를 찾을 수 없습니다.', 404)
     return ok({ item })
+  } catch (err) {
+    return handleError(err)
+  }
+}
+
+/** PATCH — 공개 여부만 바꿉니다(목록의 공개/비공개 버튼). 다른 필드는 받지 않습니다. */
+const patchInput = z.object({ published: z.boolean() }).strict()
+
+export async function PATCH(req: NextRequest, { params }: Ctx) {
+  try {
+    const { id } = await params
+    if (!isValidObjectId(id)) return fail('잘못된 식별자입니다.', 400)
+    const { published } = patchInput.parse(await req.json())
+    await dbConnect()
+    const item = await Project.findByIdAndUpdate(id, { $set: { published } }, { new: true, projection: { published: 1 } }).lean()
+    if (!item) return fail('프로젝트를 찾을 수 없습니다.', 404)
+    return ok({ item: { _id: String(item._id), published: item.published } })
   } catch (err) {
     return handleError(err)
   }

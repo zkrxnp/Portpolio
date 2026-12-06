@@ -3,8 +3,8 @@
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
-/** Research Log 공개 여부를 목록에서 바로 바꿉니다. 실패하면 이유를 그 자리에 표시합니다. */
-export function PublishToggle({ id, published }: { id: string; published: boolean }) {
+/** 프로젝트·공부 기록의 공개 여부를 목록에서 바로 바꿉니다. 실패하면 이유를 그 자리에 표시합니다. */
+export function PublishToggle({ endpoint, published }: { endpoint: string; published: boolean }) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -12,7 +12,7 @@ export function PublishToggle({ id, published }: { id: string; published: boolea
   async function toggle() {
     setBusy(true)
     setError('')
-    const res = await fetch(`/api/admin/posts/${id}`, {
+    const res = await fetch(endpoint, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ published: !published }),

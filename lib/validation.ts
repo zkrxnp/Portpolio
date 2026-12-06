@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { PROJECT_CATEGORIES, PROJECT_VISUALS, PROJECT_STATUSES, LOG_CATEGORIES } from './constants'
+import { PROJECT_CATEGORIES, PROJECT_VISUALS, PROJECT_STATUSES, CATEGORY_MAX, CATEGORY_PATTERN } from './constants'
+import { ACTIVITY_KINDS } from './activities'
 
 /** 링크는 http(s)만. javascript:, data: 같은 스킴이 href로 들어가는 것을 막습니다. */
 const httpUrl = z
@@ -56,26 +57,49 @@ export const projectInput = z.object({
   order: z.number().int().min(0).max(999).default(0),
 })
 
+/** 글 양식 목록 전체(관리자 > 양식에서 한 번에 저장). id는 화면에서 만드는 짧은 영문 키. */
+/** 공부 기록 분류 이름. 기본 분류 밖의 새 이름도 받되 형식은 제한합니다. */
+export const categoryName = z
+  .string()
+  .max(100)
+  .transform((s) => cleanText(s).replace(/\s+/g, ' '))
+  .pipe(
+    z.string()
+      .min(1, '분류 이름을 입력하세요.')
+      .max(CATEGORY_MAX, `분류 이름은 ${CATEGORY_MAX}자까지입니다.`)
+      .regex(CATEGORY_PATTERN, '분류 이름에는 글자·숫자·공백과 . _ & + · - 만 쓸 수 있습니다.')
+      .refine((v) => v !== '전체', "'전체'는 분류 이름으로 쓸 수 없습니다."),
+  )
+
+export const templatesInput = z.object({
+  items: z
+    .array(
+      z.object({
+        id: z.string().regex(/^[a-z0-9-]{1,40}$/, '양식 id 형식이 올바르지 않습니다.'),
+        name: z.string().transform(cleanText).pipe(z.string().min(1, '양식 이름을 입력하세요.').max(40)),
+        target: z.enum(['project', 'post']),
+        category: z.union([z.literal(''), categoryName]).default(''),
+        description: z.string().max(120).default(''),
+        body: z.string().max(20_000).default(''),
+      }),
+    )
+    .max(30)
+    .refine((list) => new Set(list.map((t) => t.id)).size === list.length, '양식 id가 겹칩니다.')
+    .refine(
+      (list) => list.some((t) => t.target === 'project') && list.some((t) => t.target === 'post'),
+      '프로젝트와 공부 기록 양식이 하나 이상씩 있어야 합니다.',
+    ),
+})
+
 export const postInput = z.object({
   title: z.string().min(1, '제목을 입력하세요.').max(140),
   slug: z.string().max(140).optional(),
   excerpt: z.string().max(400).default(''),
   body: z.string().max(120_000).default(''),
   tags: z.array(z.string().max(30)).max(12).default([]),
-  category: z.enum(LOG_CATEGORIES).default('기타'),
+  category: categoryName.default('기타'),
   relatedProjectIds: z.array(objectId).max(10).default([]),
   published: z.boolean().default(false),
-})
-
-export const messageInput = z.object({
-  name: z.string().min(1, '이름을 입력하세요.').max(60),
-  email: z.string().email('이메일 형식이 올바르지 않습니다.').max(160),
-  org: z.string().max(100).default(''),
-  kind: z.enum(['프로젝트·협업', '스터디·세미나', '채용·인턴', '기타']).default('기타'),
-  body: z.string().min(10, '내용을 10자 이상 적어주세요.').max(4000),
-  // 허니팟. 여기서 max(0)으로 막으면 422에 필드 이름이 실려 봇에게 함정을 알려주고,
-  // 라우트의 "성공처럼 응답하고 버리기"에 닿지도 못합니다. 판정은 라우트에서 합니다.
-  website: z.string().max(500).optional(),
 })
 
 /** 방명록. 이름의 줄바꿈·연속 공백은 공백 하나로 바꿉니다. */
@@ -110,7 +134,7 @@ export const projectQuery = z.object({
 export const logQuery = z.object({
   q,
   tag: z.string().trim().max(30).default(''),
-  category: z.enum(['', '전체', ...LOG_CATEGORIES]).default(''),
+  category: z.string().trim().max(CATEGORY_MAX).default(''),
   sort: z.enum(['newest', 'oldest']).default('newest'),
   page,
   limit: z.coerce.number().int().min(1).max(50).default(10),
@@ -140,7 +164,64 @@ export function firstValues(
   return out
 }
 
-export type ProjectInput = z.infer<typeof projectInput>
-export type PostInput = z.infer<typeof postInput>
-export type MessageInput = z.infer<typeof messageInput>
-export type GuestbookInput = z.infer<typeof guestbookInput>
+/** 사이트 안 경로(/projects/x) 또는 http(s) 주소. 프로토콜 상대(//)와 다른 스킴은 거부. */
+const siteLink = z
+  .string()
+  .trim()
+  .max(300)
+  .refine((v) => v === '' || /^\/(?!\/)\S*$/.test(v) || /^https?:\/\/\S+$/i.test(v), '/로 시작하는 사이트 경로나 http(s) 주소만 넣을 수 있습니다.')
+
+const shortText = (max: number, required?: string) =>
+  z.string().max(max * 2).transform(cleanText).pipe(required ? z.string().min(1, required).max(max) : z.string().max(max))
+
+/** 관리자 > 활동: 목록 전체를 한 번에 저장 */
+export const activitiesInput = z.object({
+  items: z
+    .array(
+      z
+        .object({
+          date: shortText(40),
+          kind: z.enum(ACTIVITY_KINDS, { message: '분류를 고르세요.' }),
+          title: shortText(120, '활동 이름을 입력하세요.'),
+          detail: shortText(200).optional(),
+          href: siteLink.optional(),
+        })
+        // 빈 선택 항목은 저장하지 않아 기본 목록과 모양을 맞춥니다.
+        .transform(({ detail, href, ...a }) => ({ ...a, ...(detail ? { detail } : {}), ...(href ? { href } : {}) })),
+    )
+    .max(200),
+})
+
+/** 관리자 > 기술: 분야 목록 전체를 한 번에 저장 */
+export const skillsInput = z.object({
+  items: z
+    .array(
+      z
+        .object({
+          title: shortText(60, '분야 이름을 입력하세요.'),
+          items: z.array(shortText(40, '빈 기술 이름이 있습니다.')).max(40),
+          note: shortText(200).optional(),
+        })
+        .transform(({ note, ...g }) => ({ ...g, ...(note ? { note } : {}) })),
+    )
+    .max(30)
+    .refine((list) => new Set(list.map((g) => g.title)).size === list.length, '분야 이름이 겹칩니다.'),
+})
+
+/** 관리자 > 소개: 홈 첫 화면 소개, 관심 분야 키워드, 소개 항목(제목 + 글) */
+export const aboutInput = z.object({
+  intro: shortText(600, '홈 소개 글을 입력하세요.'),
+  interests: z
+    .array(shortText(20, '빈 관심 분야가 있습니다.'))
+    .max(12)
+    .refine((list) => new Set(list).size === list.length, '관심 분야가 겹칩니다.'),
+  sections: z
+    .array(
+      z.object({
+        title: shortText(40, '항목 제목을 입력하세요.'),
+        // 비워 두면 사이트에 '작성 예정'으로 나옵니다.
+        text: shortText(3000),
+      }),
+    )
+    .max(10),
+})

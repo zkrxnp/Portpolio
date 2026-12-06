@@ -87,40 +87,74 @@ export function renderMarkdown(src: string): string {
   })
 }
 
-export type Heading = { id: string; level: 2 | 3; text: string }
+/** 본문의 ## 제목 목록(코드 블록 안은 제외). 상세 페이지 목차에 씁니다. */
+export function sectionsFrom(src: string): string[] {
+  return marked
+    .lexer(src ?? '')
+    .filter((t) => t.type === 'heading' && (t as { depth: number }).depth === 2)
+    .map((t) => (t as { text: string }).text.replace(/[*_`]/g, '').trim())
+}
 
 /**
- * 개요(Outline) 패널용. 정리(sanitize)가 끝난 HTML의 h2·h3에 id를 붙이고 목록을 돌려줍니다.
- * id는 우리가 만든 sec-N이라 사용자 입력이 속성으로 들어가지 않습니다.
+ * 렌더된 HTML의 h2에 순서대로 id="sec-1"… 를 붙입니다. sanitize가 끝난 뒤 우리가 만든
+ * 숫자 id만 넣으므로, 본문에 id 속성을 허용하지 않아도 됩니다.
  */
-export function withHeadingIds(html: string): { html: string; headings: Heading[] } {
-  const headings: Heading[] = []
-  const out = html.replace(/<h([23])((?:\s[^>]*)?)>([\s\S]*?)<\/h\1>/g, (_m, lv: string, attrs: string, inner: string) => {
-    const id = `sec-${headings.length + 1}`
-    const text = inner.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").trim()
-    headings.push({ id, level: Number(lv) as 2 | 3, text })
-    return `<h${lv}${attrs} id="${id}">${inner}</h${lv}>`
-  })
-  return { html: out, headings }
+export function withSectionIds(html: string): string {
+  let n = 0
+  return html.replace(/<h2>/g, () => `<h2 id="sec-${++n}">`)
 }
 
-/** 상태 표시줄용 단어·글자 수(마크다운 기호와 코드 블록은 뺍니다). */
-export function textStats(markdownBody: string): { words: number; chars: number } {
-  const text = (markdownBody ?? '')
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/[#>*_`~[\]()|!-]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim()
-  return { words: text ? text.split(' ').length : 0, chars: text.replace(/\s/g, '').length }
-}
-
-export function excerptFrom(markdownBody: string, max = 180): string {
-  const text = (markdownBody ?? '')
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+/**
+ * "왜 시작했나" 같은 첫 동기 섹션의 첫 문단을 "해결하려던 문제"로 씁니다.
+ * 그런 섹션이 없으면 빈 문자열을 돌려주고, 화면은 그 줄을 그리지 않습니다.
+ */
+export function problemFrom(src: string, max = 140): string {
+  const tokens = marked.lexer(src ?? '')
+  const i = tokens.findIndex((t) => t.type === 'heading' && /왜|문제|배경|동기|목적/.test((t as { text: string }).text))
+  if (i < 0) return ''
+  const para = tokens.slice(i + 1).find((t) => t.type === 'paragraph' || t.type === 'heading')
+  if (!para || para.type !== 'paragraph') return ''
+  // excerptFrom은 '-'·'_'까지 지워 "CVE-2023-22809"·"N-day"가 깨지므로, 강조·링크 기호만 걷어 냅니다.
+  const text = (para as { text: string }).text
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[#>*_`~\-]/g, ' ')
+    .replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, (_m, a: string, b?: string) => b ?? a)
+    .replace(/\*\*|__|`|~~/g, '')
+    .replace(/(^|\s)\*(\S[^*]*\S|\S)\*(?=\s|$|[.,])/g, '$1$2')
     .replace(/\s+/g, ' ')
     .trim()
+  return text.length > max ? text.slice(0, max).trimEnd() + '…' : text
+}
+
+/**
+ * 요약을 비워 두고 저장할 때 쓰는 자동 요약: 본문에서 실제 문장만 모아 앞부분 max자.
+ * - 제목(#), 코드 블록, 이미지, 표, 구분선은 건너뜀
+ * - 목록·인용 기호는 줄 앞에서만 지움(본문 속 "CVE-2023-22809", "sudo_edit"는 그대로)
+ * - "- 기간:"처럼 콜론으로 끝나는 빈 항목(양식의 빈칸)은 건너뜀
+ * 양식만 있고 아직 쓴 문장이 없으면 빈 문자열입니다.
+ */
+export function excerptFrom(markdownBody: string, max = 180): string {
+  const lines = (markdownBody ?? '')
+    .replace(/```[\s\S]*?```/g, '\n')
+    .replace(/<!--[\s\S]*?-->/g, '\n')
+    .split('\n')
+  const parts: string[] = []
+  for (const raw of lines) {
+    let line = raw.trim()
+    if (!line || /^#{1,6}\s/.test(line) || line.startsWith('|') || /^([-*_])\1{2,}$/.test(line)) continue
+    line = line
+      .replace(/^(>\s*)+/, '')
+      .replace(/^([-*+]|\d+[.)])\s+(\[[ xX]\]\s+)?/, '')
+      .replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
+      .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+      .replace(/(\*\*|__|~~|`)/g, '')
+      .replace(/(^|\s)[*_](\S)/g, '$1$2')
+      .replace(/(\S)[*_](?=\s|$|[.,!?])/g, '$1')
+      .trim()
+    if (!line || /[:：]$/.test(line)) continue
+    parts.push(line)
+    if (parts.join(' ').length > max) break
+  }
+  const text = parts.join(' ').replace(/\s+/g, ' ').trim()
   return text.length > max ? text.slice(0, max).trimEnd() + '…' : text
 }

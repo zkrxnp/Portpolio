@@ -1,47 +1,39 @@
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { isValidObjectId } from 'mongoose'
 import dbConnect from '@/lib/mongodb'
 import Project from '@/lib/models/Project'
-import ProjectEditor from '@/components/admin/ProjectEditor'
+import { loadTemplates } from '@/lib/models/TemplateSet'
+import Composer from '@/components/admin/Composer'
 
 export const dynamic = 'force-dynamic'
 
 export default async function EditProject({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-
-  if (id === 'new') {
-    return <ProjectEditor mode="create" />
-  }
-
+  // 예전 주소(/admin/projects/new)는 새로 쓰기 화면으로 보냅니다.
+  if (id === 'new') redirect('/admin/write?to=project')
   if (!isValidObjectId(id)) notFound()
 
   await dbConnect()
-  const doc = await Project.findById(id).lean()
+  const [doc, { items }] = await Promise.all([Project.findById(id).lean(), loadTemplates()])
   if (!doc) notFound()
 
   return (
-    <ProjectEditor
+    <Composer
       mode="edit"
       id={String(doc._id)}
-      initial={{
-        title: doc.title,
-        slug: doc.slug,
-        summary: doc.summary,
-        body: doc.body ?? '',
+      to="project"
+      templates={items}
+      common={{ title: doc.title, slug: doc.slug, summary: doc.summary, body: doc.body ?? '', published: Boolean(doc.published) }}
+      project={{
         category: doc.category,
-        visual: doc.visual ?? 'none',
         status: doc.status ?? '완료',
+        visual: doc.visual ?? 'none',
         thumbnail: doc.thumbnail ?? '',
         period: doc.period ?? '',
         role: doc.role ?? '',
         stack: doc.stack ?? [],
-        links: {
-          repo: doc.links?.repo ?? '',
-          writeup: doc.links?.writeup ?? '',
-          demo: doc.links?.demo ?? '',
-        },
+        links: { repo: doc.links?.repo ?? '', writeup: doc.links?.writeup ?? '', demo: doc.links?.demo ?? '' },
         featured: Boolean(doc.featured),
-        published: Boolean(doc.published),
         order: doc.order ?? 0,
       }}
     />

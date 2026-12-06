@@ -1,7 +1,8 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
-import Header from '@/components/site/Header'
+import Shell from '@/components/site/Shell'
 import Footer from '@/components/site/Footer'
+import { getContent } from '@/lib/models/SiteContent'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -27,29 +28,20 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  colorScheme: 'dark light',
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f6f6f6' },
-    { media: '(prefers-color-scheme: dark)', color: '#1e1e1e' },
-  ],
+  colorScheme: 'light',
+  themeColor: '#111c27',
 }
 
-export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  // 사이드바의 관심 분야는 관리자 > 소개에서 고칩니다(DB에 닿지 못하면 기본값).
+  const { interests } = await getContent('about')
   return (
-    // data-theme은 아래 스크립트가 그리기 전에 넣습니다(저장값 → 시스템 설정). 서버 HTML과 달라도 경고를 내지 않게 합니다.
-    <html lang="ko" suppressHydrationWarning>
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.dataset.theme=t}catch(e){document.documentElement.dataset.theme='dark'}`,
-          }}
-        />
-      </head>
+    // 색은 한 가지(밝은 본문 + 어두운 사이드바)만 씁니다. 토큰은 globals.css의 html[data-theme='light']에 있습니다.
+    // data-scroll-behavior: 페이지를 옮길 때는 즉시 이동하고, 같은 페이지 안의 이동만 부드럽게 합니다(Next 16).
+    <html lang="ko" data-theme="light" data-scroll-behavior="smooth">
       <body className="antialiased">
         <a href="#main" className="skip">본문으로 건너뛰기</a>
-        <Header />
-        <main id="main">{children}</main>
-        <Footer />
+        <Shell footer={<Footer />} interests={interests}>{children}</Shell>
         {process.env.NODE_ENV === 'production' && <Analytics />}
       </body>
     </html>

@@ -1,9 +1,11 @@
 import type { FilterQuery, SortOrder } from 'mongoose'
+import { mergeCategories } from './constants'
 import dbConnect from './mongodb'
 import Project, { type ProjectDoc } from './models/Project'
 import Post, { type PostDoc } from './models/Post'
 import Guestbook from './models/Guestbook'
 import { decodeSlug } from './http'
+import { problemFrom } from './markdown'
 import { projectQuery, logQuery, type ProjectQuery, type LogQuery } from './validation'
 
 /**
@@ -52,6 +54,8 @@ export type ProjectCard = {
   period: string
   role: string
   stack: string[]
+  /** 본문의 "왜 시작했나" 첫 문단. 없으면 빈 문자열. */
+  problem: string
   featured: boolean
   views: number
   createdAt: string | null
@@ -82,6 +86,7 @@ function toCard(p: Record<string, unknown>): ProjectCard {
     period: String(p.period ?? ''),
     role: String(p.role ?? ''),
     stack: (p.stack as string[]) ?? [],
+    problem: problemFrom(String(p.body ?? '')),
     featured: Boolean(p.featured),
     views: Number(p.views ?? 0),
     createdAt: iso(p.createdAt),
@@ -126,8 +131,8 @@ export async function queryProjects(input: Partial<ProjectQuery> = {}): Promise<
   await dbConnect()
   const filter = projectFilter(q)
   const [docs, total] = await Promise.all([
+    // 카드의 "해결하려던 문제" 줄을 본문에서 뽑으므로 body도 읽습니다(카드에는 싣지 않음).
     Project.find(filter)
-      .select('-body')
       .sort(PROJECT_SORT[q.sort])
       // 이름순이 한글·영문 섞여도 사람이 기대하는 순서가 되도록
       .collation(q.sort === 'name' ? { locale: 'ko', strength: 2 } : { locale: 'simple' })
@@ -198,10 +203,6 @@ export async function getProjectFacets() {
 }
 
 /** 예전 호출부 호환 */
-export async function getCategories(): Promise<string[]> {
-  return (await getProjectFacets()).categories
-}
-
 // ── research logs (posts 컬렉션) ────────────────────────────────────────
 
 export type PostCard = {
@@ -308,11 +309,13 @@ export async function getLogFacets() {
   )
 }
 
-/** 예전 호출부 호환 */
-export async function getTags(): Promise<string[]> {
-  return (await getLogFacets()).tags
+/** 관리자 화면용: 기본 분류 + 비공개 글까지 포함해 실제로 쓰인 분류 */
+export async function getAllLogCategories(): Promise<string[]> {
+  await dbConnect()
+  return mergeCategories((await Post.distinct('category')) as string[])
 }
 
+/** 예전 호출부 호환 */
 // ── guestbook ───────────────────────────────────────────────────────────
 
 export type GuestbookEntry = { _id: string; name: string; message: string; createdAt: string }

@@ -1,28 +1,22 @@
 import type { Metadata } from 'next'
-import ContactForm from '@/components/site/ContactForm'
+import Guestbook from '@/components/site/Guestbook'
+import { PageHeader, Section } from '@/components/site/ui'
+import { ContactLinks } from '@/components/site/sections'
 
-export const metadata: Metadata = {
-  title: '문의',
-}
+export const metadata: Metadata = { title: 'Contact' }
 
 export default function ContactPage() {
   return (
-    <section className="wrap page">
-      <header className="page-head">
-        <h1>연락</h1>
-      </header>
+    <>
+      <PageHeader label="Contact" title="연락">
+        <p>프로젝트, 스터디, 채용 등 무엇이든 괜찮습니다. 편한 방법으로 연락 주세요. 아래 방명록에 한마디 남겨 주셔도 좋습니다.</p>
+      </PageHeader>
 
-      <div className="contact-grid">
-        <div>
-          <a className="contact-mail" href="mailto:cookcoo150@naver.com">cookcoo150@naver.com</a>
-          <dl className="about-facts">
-            <div><dt>GitHub</dt><dd><a className="link" href="https://github.com/zkrxnp" target="_blank" rel="noopener noreferrer">github.com/zkrxnp ↗</a></dd></div>
-            <div><dt>블로그</dt><dd><a className="link" href="https://hjstu.tistory.com/" target="_blank" rel="noopener noreferrer">hjstu.tistory.com ↗</a></dd></div>
-            <div><dt>소속</dt><dd>중부대학교 정보보호학전공</dd></div>
-          </dl>
-        </div>
-        <ContactForm />
-      </div>
-    </section>
+      <ContactLinks />
+
+      <Section title="방명록">
+        <div className="card form-card"><Guestbook /></div>
+      </Section>
+    </>
   )
 }

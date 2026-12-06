@@ -14,7 +14,7 @@ export default async function AdminPosts() {
     <>
       <div className="admin-head">
         <h1 className="admin-title">기록</h1>
-        <Link className="btn" href="/admin/posts/new">쓰기</Link>
+        <Link className="btn" href="/admin/write?to=post">새로 쓰기</Link>
       </div>
 
       {items.length === 0 ? (
@@ -29,13 +29,12 @@ export default async function AdminPosts() {
               <tr key={String(p._id)}>
                 <td>
                   <Link href={`/admin/posts/${p._id}`}>{p.title}</Link>
-                  <small className="slug num">
-                    /{p.slug}
-                    {p.publishedAt && ` · ${new Date(p.publishedAt).toLocaleDateString('ko-KR')}`}
+                  <small className="meta-date num">
+                    {p.publishedAt ? new Date(p.publishedAt).toLocaleDateString('ko-KR') : '발행 전'}
                   </small>
                 </td>
                 <td>{p.category ?? '기타'}<small className="slug">{(p.tags ?? []).join(', ') || '—'}</small></td>
-                <td><PublishToggle id={String(p._id)} published={Boolean(p.published)} /></td>
+                <td><PublishToggle endpoint={`/api/admin/posts/${p._id}`} published={Boolean(p.published)} /></td>
                 <td className="ta-r num">{(p.views ?? 0).toLocaleString('ko-KR')}</td>
                 <td className="ta-r"><RowActions endpoint={`/api/admin/posts/${p._id}`} label={p.title} /></td>
               </tr>

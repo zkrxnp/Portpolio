@@ -92,7 +92,7 @@ async function main() {
   check('summary 필드 포함', r.body.items?.length > 0 && 'summary' in r.body.items[0])
   check('비공개 기록이 목록에 없음', !r.body.items.some((p: { slug: string }) => p.slug === secretSlug))
   check('비공개 기록 상세 → 404', (await call(`/api/research-logs/${secretSlug}`)).status === 404)
-  check('비공개 기록 페이지 → 404', (await call(`/blog/${secretSlug}`)).status === 404)
+  check('비공개 기록 페이지 → 404', (await call(`/research/${secretSlug}`)).status === 404)
   r = await call('/api/research-logs?tag=' + encodeURIComponent('비밀태그'))
   check('비공개 기록은 태그로도 안 나옴', r.body.items?.length === 0)
   r = await call('/api/research-logs?q=' + encodeURIComponent('비공개 테스트'))

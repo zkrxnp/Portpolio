@@ -2,19 +2,22 @@
  * 활동 기록. 출처는 Notion "ME 포트폴리오"의 Activities 목록과 하위 페이지입니다.
  * Notion에 적힌 날짜만 씁니다. 날짜가 없는 항목은 date를 비워두고 추측해서 채우지 않습니다.
  */
+export const ACTIVITY_KINDS = ['발표', 'CTF', '수상', '프로젝트', '교육', '행사', '탐방', '동아리', '학력'] as const
+
 export type Activity = {
   date: string
-  kind: '발표' | 'CTF' | '수상' | '프로젝트' | '교육' | '행사' | '탐방' | '동아리' | '학력'
+  kind: (typeof ACTIVITY_KINDS)[number]
   title: string
   detail?: string
   href?: string
 }
 
+/** 기본 목록. 관리자 화면에서 저장하면 DB 값이 이 목록 대신 쓰입니다(lib/models/SiteContent.ts). */
 export const activities: Activity[] = [
   { date: '2026.09.30', kind: '발표', title: 'S.C.P 세미나 — House of Spirit 취약점' },
-  { date: '2026.08', kind: '행사', title: '해킹캠프 참가', detail: '들은 세션: AI 에이전트 해킹, LLM 로그인 계정 탈취, SBOM', href: '/blog/hacking-camp-2026' },
-  { date: '2026.08 — 09', kind: '행사', title: 'OWASP 세미나 참가', detail: 'AI SOC, 침해사고 대응 의사결정, 보안 컴플라이언스', href: '/blog/owasp-seminar-2026' },
-  { date: '2026.07.06 — 07.16', kind: '교육', title: '합동강화훈련', href: '/blog/joint-training-2026' },
+  { date: '2026.08', kind: '행사', title: '해킹캠프 참가', detail: '들은 세션: AI 에이전트 해킹, LLM 로그인 계정 탈취, SBOM', href: '/research/hacking-camp-2026' },
+  { date: '2026.08 — 09', kind: '행사', title: 'OWASP 세미나 참가', detail: 'AI SOC, 침해사고 대응 의사결정, 보안 컴플라이언스', href: '/research/owasp-seminar-2026' },
+  { date: '2026.07.06 — 07.16', kind: '교육', title: '합동강화훈련', href: '/research/joint-training-2026' },
   { date: '2026.06 — 09', kind: '프로젝트', title: 'TrustGate — 릴리스 계보 탐지·패키지 취약점 분석 시스템', detail: 'Rootkeepers, 팀장', href: '/projects/trustgate' },
   { date: '2026.04.14', kind: '발표', title: '오픈 세미나 — 프롬프트 인젝션' },
   { date: '2026.02.08', kind: 'CTF', title: '한양대 CTF 참가' },
@@ -44,4 +47,16 @@ export function groupByYear(list: Activity[]): { year: string; items: Activity[]
     else groups.push({ year, items: [a] })
   }
   return groups
+}
+
+/** Activities 페이지의 분류. 각 기록의 kind를 아래 묶음 중 하나에 넣습니다(학력은 About에서 보여 줍니다). */
+export const ACTIVITY_GROUPS: { title: string; kinds: Activity['kind'][] }[] = [
+  { title: '기술 세미나', kinds: ['행사'] },
+  { title: '발표 및 스터디', kinds: ['발표', '동아리'] },
+  { title: '팀 프로젝트', kinds: ['프로젝트'] },
+  { title: '교육 및 대외 활동', kinds: ['교육', 'CTF', '수상', '탐방'] },
+]
+
+export function activitiesBy(list: Activity[], kinds: Activity['kind'][]): Activity[] {
+  return list.filter((a) => kinds.includes(a.kind))
 }

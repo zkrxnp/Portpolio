@@ -6,10 +6,14 @@ import { LogOut } from 'lucide-react'
 
 const tabs = [
   { href: '/admin', label: '개요' },
+  { href: '/admin/write', label: '새로 쓰기' },
   { href: '/admin/projects', label: '프로젝트' },
   { href: '/admin/posts', label: '기록' },
+  { href: '/admin/about', label: '소개' },
+  { href: '/admin/activities', label: '활동' },
+  { href: '/admin/skills', label: '기술' },
   { href: '/admin/guestbook', label: '방명록' },
-  { href: '/admin/messages', label: '문의' },
+  { href: '/admin/templates', label: '양식' },
 ]
 
 export function AdminNav({ name, login }: { name: string; login: string }) {
