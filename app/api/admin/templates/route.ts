@@ -7,7 +7,7 @@ import { DEFAULT_TEMPLATES } from '@/lib/templates'
 
 export const dynamic = 'force-dynamic'
 
-/** 관리자 전용(미들웨어가 /api/admin/* 를 로그인·같은 출처로 막음) */
+/** 관리자 전용(로그인 없이 열림. 미들웨어가 쓰기 요청을 같은 출처로만 받음) */
 export async function GET() {
   try {
     await dbConnect()

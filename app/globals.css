@@ -516,8 +516,6 @@ html:has(.site) { scroll-padding-top: 24px; }
 .site .btn:hover:not(:disabled) { background: #3fc4ab; border-color: #3fc4ab; color: var(--side); }
 .site .btn.ghost { background: var(--card); border-color: var(--rule-2); color: var(--ink); }
 .site .btn.ghost:hover:not(:disabled) { background: var(--card); border-color: var(--ink); color: var(--ink); }
-.site .btn.is-disabled { color: var(--dim); border-style: dashed; cursor: default; }
-.site .btn.is-disabled:hover { border-color: var(--rule-2); color: var(--dim); }
 .site .btn svg { width: 16px; height: 16px; }
 
 /* ── 구획 ── */
@@ -617,8 +615,6 @@ html:has(.site) { scroll-padding-top: 24px; }
 .contact-card > span { display: flex; flex-direction: column; min-width: 0; }
 .contact-card strong { font-size: 15px; }
 .contact-card span span { font-size: 13.5px; color: var(--soft); overflow-wrap: anywhere; }
-.contact-card.is-disabled { border-style: dashed; color: var(--dim); }
-.contact-card.is-disabled > svg { color: var(--dim); }
 .form-card { padding: 28px; }
 .form-card .gb { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-top: 0; }
 .form-card .gb-form { position: static; }

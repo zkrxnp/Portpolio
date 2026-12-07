@@ -30,6 +30,11 @@ docker run -d --name portfolio-mongo -p 127.0.0.1:27017:27017 -v portfolio-mongo
 
 ### GitHub OAuth 앱 만들기
 
+> **현재 관리 화면(`/admin`)은 로그인 없이 열려 있습니다.** 주소를 아는 사람은 누구나 글·프로젝트·소개·방명록을
+> 고치거나 지울 수 있습니다. 관리자 API 쓰기는 같은 출처(Origin) 검사만 남아 있습니다.
+> 다시 막으려면 `middleware.ts`의 세션 검사(`verifySession`)와 `app/admin/layout.tsx`의 관리자 표시를 되살리세요.
+> 아래 OAuth 설정은 그때 다시 씁니다.
+
 관리자 로그인은 비밀번호 대신 GitHub으로 합니다. [github.com/settings/developers](https://github.com/settings/developers) → **New OAuth App**:
 
 - Homepage URL: `http://localhost:3000`
@@ -194,7 +199,7 @@ API가 Next.js 안에 있으므로 **프론트와 백엔드가 한 번에 배포
 3. 운영용 OAuth 앱의 callback URL: `https://내도메인/api/auth/github/callback`
 4. Atlas Network Access에 `0.0.0.0/0`(M0) 또는 Vercel 대역
 5. 운영 DB에 초기 데이터가 필요하면 한 번만: `MONGODB_URI=<운영 주소> pnpm seed` (없는 것만 만듦)
-6. 배포 후 확인: `/api/projects` 200, `/admin` → GitHub 로그인 → 관리자 화면, 방명록 등록
+6. 배포 후 확인: `/api/projects` 200, `/admin` → 관리자 화면(지금은 로그인 없음), 방명록 등록
 
 빌드는 DB 없이도 통과합니다(DB 검사는 실제 연결 시점). env를 빠뜨리면 빌드는 되지만 목록이 비어 보이니,
 env를 넣은 뒤에는 **Redeploy** 하세요.

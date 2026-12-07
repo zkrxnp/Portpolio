@@ -134,17 +134,13 @@ export function ContactLinks() {
           <Mail aria-hidden /><span><strong>이메일</strong><span className="mono">{email}</span></span>
         </a>
       </li>
-      <li>
-        {resume ? (
+      {resume && (
+        <li>
           <a className="card contact-card" href={resume} target="_blank" rel="noopener noreferrer">
             <FileText aria-hidden /><span><strong>이력서</strong><span>PDF 열기</span></span>
           </a>
-        ) : (
-          <div className="card contact-card is-disabled" aria-disabled="true">
-            <FileText aria-hidden /><span><strong>이력서</strong><span>준비 중</span></span>
-          </div>
-        )}
-      </li>
+        </li>
+      )}
       <li>
         <a className="card contact-card" href={blog} target="_blank" rel="noopener noreferrer">
           <BookOpen aria-hidden /><span><strong>Tistory</strong><span className="mono">hjstu.tistory.com</span></span>

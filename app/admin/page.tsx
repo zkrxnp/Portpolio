@@ -94,7 +94,6 @@ export default async function AdminHome() {
 
       <section className="panel">
         <h2>최근 14일 조회</h2>
-        <p className="side-note">같은 방문자가 같은 글을 하루에 여러 번 열어도 1회로 셉니다. 봇과 관리자 본인의 조회는 빠집니다.</p>
         <ol className="view-chart" aria-label="일별 조회수">
           {series.map((s) => (
             <li key={s.day} title={`${s.day}: ${s.n}회`}>

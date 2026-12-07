@@ -31,10 +31,8 @@ export default async function Home() {
           <a className="btn" href={profile.links.github} target="_blank" rel="noopener noreferrer">
             <GitHubMark />GitHub
           </a>
-          {profile.links.resume ? (
+          {profile.links.resume && (
             <a className="btn ghost" href={profile.links.resume} target="_blank" rel="noopener noreferrer">이력서</a>
-          ) : (
-            <span className="btn ghost is-disabled" aria-disabled="true">이력서 준비 중</span>
           )}
         </div>
       </header>
