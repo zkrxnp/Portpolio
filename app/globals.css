@@ -656,7 +656,6 @@ html:has(.site) { scroll-padding-top: 24px; }
 /* 푸터 */
 /* 위쪽 선이 본문 폭과 정확히 맞도록, 좌우 여백은 padding이 아니라 margin으로 줍니다(선은 padding 영역까지 그려지므로). */
 .site-footer { display: flex; justify-content: space-between; gap: 16px; width: calc(100% - 112px); max-width: 928px; margin: 48px auto 0; padding: 24px 0 32px; border-top: 1px solid var(--rule); font-family: inherit; font-size: 13px; color: var(--dim); }
-.site-footer a:hover { color: var(--accent); }
 .site .skeleton i { border-radius: 12px; }
 
 /* ── 반응형 ── */
@@ -697,7 +696,7 @@ html:has(.site) { scroll-padding-top: 24px; }
   .form-card { padding: 20px; }
   /* 손가락으로 누르기 쉽게: 작은 링크의 터치 영역을 넓히고, 본문성 글자는 13px 아래로 내려가지 않게 */
   .section-head { flex-wrap: wrap; row-gap: 4px; }
-  .more, .card-actions a, .site-footer a, .back a { display: inline-flex; align-items: center; min-height: 40px; }
+  .more, .card-actions a, .back a { display: inline-flex; align-items: center; min-height: 40px; }
   .card-actions { gap: 20px; padding-top: 4px; }
   .tl-detail, .skill-used, .timeline time { font-size: 14px; }
   .skill-used a { display: inline-block; padding: 6px 0; }
