@@ -1,7 +1,8 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
+import { LogOut } from 'lucide-react'
 
 const tabs = [
   { href: '/admin', label: '개요' },
@@ -15,8 +16,15 @@ const tabs = [
   { href: '/admin/templates', label: '양식' },
 ]
 
-export function AdminNav() {
+export function AdminNav({ name, login }: { name: string; login: string }) {
   const pathname = usePathname()
+  const router = useRouter()
+
+  async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST' })
+    router.push('/admin/login')
+    router.refresh()
+  }
 
   return (
     <header className="admin-bar">
@@ -30,6 +38,10 @@ export function AdminNav() {
           )
         })}
       </nav>
+      <div className="admin-user">
+        <span>{name}{login && ` (@${login})`}</span>
+        <button onClick={logout} className="btn ghost sm"><LogOut /> 로그아웃</button>
+      </div>
     </header>
   )
 }

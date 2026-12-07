@@ -30,7 +30,7 @@ function refresh(key: ContentKey) {
   if (key === 'activities') revalidatePath('/about')
 }
 
-/** 관리자 전용(로그인 없이 열림. 미들웨어가 쓰기 요청을 같은 출처로만 받음) */
+/** 관리자 전용(미들웨어가 /api/admin/* 를 로그인·같은 출처로 막음) */
 export async function GET(_req: NextRequest, ctx: Ctx) {
   try {
     const key = await keyOf(ctx)

@@ -155,12 +155,12 @@ async function main() {
   const origin = { origin: BASE }
   const gbId = String((await Guestbook.findOne({ name }).lean())?._id)
 
-  // 관리 화면은 로그인 없이 열립니다. 쓰기는 같은 출처 검사만 남아 있습니다.
-  check('로그인 없이 GET → 200', (await call('/api/admin/projects')).status === 200)
-  check('Origin 없는 쓰기 → 403', (await call(`/api/admin/guestbook/${gbId}`, { method: 'DELETE' })).status === 403)
-  check('다른 Origin 쓰기 → 403', (await call(`/api/admin/guestbook/${gbId}`, { method: 'DELETE', headers: { origin: 'https://evil.example' } })).status === 403)
-  check('관리자 페이지 → 로그인 없이 200', (await call('/admin')).status === 200)
-  check('로그인 화면 → 관리 첫 화면으로', [307, 308].includes((await call('/admin/login')).status))
+  check('비인증 GET → 401', (await call('/api/admin/projects')).status === 401)
+  check('비인증 DELETE → 401', (await call(`/api/admin/guestbook/${gbId}`, { method: 'DELETE', headers: origin })).status === 401)
+  check('위조 토큰(alg:none) → 401', (await call('/api/admin/projects', { headers: { cookie: 'jw_session=eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0.' } })).status === 401)
+  check('인증됐어도 Origin 없음 → 403', (await call(`/api/admin/guestbook/${gbId}`, { method: 'DELETE', headers: cookie })).status === 403)
+  check('인증됐어도 다른 Origin → 403', (await call(`/api/admin/guestbook/${gbId}`, { method: 'DELETE', headers: { ...cookie, origin: 'https://evil.example' } })).status === 403)
+  check('비인증 관리자 페이지 → 로그인으로', [307, 308].includes((await call('/admin')).status))
 
   console.log('\n[관리자 CRUD]')
   const A = { ...cookie, ...origin }
