@@ -209,7 +209,7 @@ footer a:hover { color: var(--accent); }
 /* ── 관리자 ──────────────────────────────────────────────── */
 .admin { padding-bottom: 90px; }
 .admin-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; padding: 26px 0; border-bottom: 1px solid var(--rule); }
-.admin-tabs { display: flex; gap: 22px; font-family: var(--mono); font-size: 14.5px; }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: 8px 22px; min-width: 0; font-family: var(--mono); font-size: 14.5px; }
 .admin-tabs a { padding: 4px 0; border-bottom: 1px solid transparent; color: var(--soft); }
 .admin-tabs a:hover { color: var(--ink); }
 .admin-tabs a[aria-current='page'] { color: var(--ink); border-bottom-color: var(--accent); }
@@ -706,6 +706,9 @@ html:has(.site) { scroll-padding-top: 24px; }
   .tl-detail, .skill-used, .timeline time { font-size: 14px; }
   .skill-used a { display: inline-block; padding: 6px 0; }
   .tags li, .tags a { font-size: 12.5px; }
+  /* 링크 태그는 칩 전체를 누를 수 있게: 여백을 li 대신 a에 줍니다 */
+  .tags li:has(> a) { padding: 0; }
+  .tags li > a { display: inline-flex; align-items: center; min-height: 32px; padding: 0 11px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sb { transition: none; }

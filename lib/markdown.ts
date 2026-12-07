@@ -66,11 +66,19 @@ let hookInstalled = false
 function installHook() {
   if (hookInstalled) return
   hookInstalled = true
-  // target="_blank"만 있고 rel이 없으면 열린 창이 opener를 건드릴 수 있습니다.
   DOMPurify.addHook('afterSanitizeAttributes', (node) => {
-    if (node.tagName === 'A' && node.getAttribute('target') === '_blank') {
-      node.setAttribute('rel', 'noopener noreferrer')
+    // 바깥 사이트 링크는 새 탭으로 열고, 열린 창이 opener를 건드리지 못하게 rel을 붙입니다.
+    // 사이트 안 링크(/…, #…)는 같은 탭 그대로이고, 본문이 직접 넣은 target은 남기지 않습니다.
+    if (node.tagName === 'A') {
+      if (/^https?:/i.test(node.getAttribute('href') ?? '')) {
+        node.setAttribute('target', '_blank')
+        node.setAttribute('rel', 'noopener noreferrer')
+      } else {
+        node.removeAttribute('target')
+      }
     }
+    // 허용되지 않은 주소라 src가 지워진 이미지는 빈 <img>로 남지 않게 통째로 뺍니다.
+    if (node.tagName === 'IMG' && !node.getAttribute('src')) node.parentNode?.removeChild(node)
   })
 }
 

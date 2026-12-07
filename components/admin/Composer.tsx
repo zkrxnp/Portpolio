@@ -134,6 +134,8 @@ export function Composer({
   function changeTarget(next: TemplateTarget) {
     if (next === to) return
     setTo(next)
+    // 새로고침해도 고른 위치가 유지되게 주소의 ?to=도 바꿉니다(기록은 남기지 않음).
+    if (mode === 'create') window.history.replaceState(null, '', `/admin/write?to=${next}`)
     setErrors({})
     const t = pickTemplate(templates, next, next === 'post' ? post.category : '')
     if (untouched()) apply(t, false)
