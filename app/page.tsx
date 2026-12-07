@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { BookOpen, Mail } from 'lucide-react'
 import { getPosts, getProjects } from '@/lib/data'
 import { profile } from '@/lib/profile'
 import { getContent } from '@/lib/models/SiteContent'
@@ -30,6 +31,12 @@ export default async function Home() {
         <div className="actions">
           <a className="btn" href={profile.links.github} target="_blank" rel="noopener noreferrer">
             <GitHubMark />GitHub
+          </a>
+          <a className="btn ghost" href={profile.links.blog} target="_blank" rel="noopener noreferrer">
+            <BookOpen aria-hidden />Tistory
+          </a>
+          <a className="btn ghost" href={`mailto:${profile.links.email}`}>
+            <Mail aria-hidden />이메일
           </a>
           {profile.links.resume && (
             <a className="btn ghost" href={profile.links.resume} target="_blank" rel="noopener noreferrer">이력서</a>
